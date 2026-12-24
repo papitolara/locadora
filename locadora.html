@@ -38,10 +38,17 @@ select{height:48px;font-size:17px;margin:0 8px 8px 0}
 #paginas{display:none;text-align:center;padding:0 0 30px}
 #num{margin:0 14px;color:#94a3b8}
 button:disabled{opacity:.4}
+#abas{white-space:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+#listas button{margin:0 6px 10px 0;background:#1e293b}
+#listas button.on{background:#facc15;color:#111}
+#f-onde{text-align:left;line-height:1.6;margin-bottom:14px}
+.fonte{color:#94a3b8;font-size:14px}
+#tipos button{margin:0 8px 10px 0;min-width:150px;font-size:20px;background:#1e293b}
+#tipos button.on{background:#fff;color:#111}
 </style>
 </head>
 <body>
-<header><h1>Locadora</h1><div id="abas"></div></header>
+<header><h1>Locadora</h1><div id="tipos"><button type="button" id="t-filme">Filmes</button><button type="button" id="t-serie">Séries</button></div><div id="abas"></div><div id="listas"></div></header>
 <div id="barra"><form id="fbusca" action="#"><input id="busca" type="text" placeholder="Buscar pelo nome" autocorrect="off"><button type="submit">Buscar</button></form>
 <select id="ano"><option value="">Todos os anos (2000 até hoje)</option></select>
 <select id="ordem"><option value="pop">Mais populares</option><option value="nota">Melhor nota</option><option value="novos">Mais novos</option></select>
@@ -56,8 +63,8 @@ button:disabled{opacity:.4}
   <p>Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.</p>
 </div>
 <div id="ficha"><div class="caixa">
-  <div id="f-capa"></div><h2 id="f-titulo"></h2><div id="f-ano"></div><p id="f-sinopse"></p>
-  <button type="button" id="f-visto" class="ok">Já assisti</button><button type="button" id="f-fechar">Voltar</button>
+  <div id="f-capa"></div><h2 id="f-titulo"></h2><div id="f-ano"></div><div id="f-temp"></div><p id="f-sinopse"></p><div id="f-onde"></div>
+  <button type="button" id="f-visto" class="ok">Já assisti</button><button type="button" id="f-quero">Quero assistir</button><button type="button" id="f-ocultar">Não tenho interesse</button><button type="button" id="f-fechar">Voltar</button>
 </div></div>
 <script>(function(){
 "use strict";
@@ -65,15 +72,33 @@ function $(i){return document.getElementById(i);}
 function ler(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v===null?d:v;}catch(e){return d;}}
 function gravar(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;}
-var GENEROS=[["Comédia",35,"#b45309"],["Ação",28,"#1d4ed8"],["Terror",27,"#7f1d1d"],["Aventura",12,"#15803d"],["Guerra",10752,"#4b5563"]];
-var vistos=ler("loc_vistos2",{}), antigos=ler("loc_vistos",{}), chave=ler("loc_chave","");
+var FILMES=[["Comédia",35,"#b45309"],["Ação",28,"#1d4ed8"],["Terror",27,"#7f1d1d"],["Aventura",12,"#15803d"],["Guerra",10752,"#4b5563"],
+  ["Crime",80,"#6b21a8"],["Documentário",99,"#0f766e"],["Drama",18,"#9f1239"],["Família",10751,"#0369a1"],["Fantasia",14,"#5b21b6"],
+  ["História",36,"#854d0e"],["Música",10402,"#be185d"],["Mistério",9648,"#334155"],["Romance",10749,"#b91c1c"],
+  ["Ficção científica",878,"#155e75"],["Thriller",53,"#3f3f46"],["Cinema TV",10770,"#4d7c0f"]];
+var SERIES=[["Ação e Aventura",10759,"#1d4ed8"],["Animação",16,"#0e7490"],["Comédia",35,"#b45309"],["Crime",80,"#6b21a8"],
+  ["Documentário",99,"#0f766e"],["Drama",18,"#9f1239"],["Família",10751,"#0369a1"],["Infantil",10762,"#15803d"],["Mistério",9648,"#334155"],
+  ["Notícias",10763,"#4b5563"],["Reality",10764,"#be185d"],["Ficção científica e Fantasia",10765,"#5b21b6"],["Novela",10766,"#b91c1c"],
+  ["Talk show",10767,"#854d0e"],["Guerra e Política",10768,"#3f3f46"],["Faroeste",37,"#7c2d12"]];
+var LISTAS=["Quero assistir","Assistidos","Ocultos","Ajustes"];
+var serie=ler("loc_tipo","")==="serie", GENEROS, N, vistos, quero, ocultos, antigos;
+var chave=ler("loc_chave","");
+/* filmes e series guardam listas separadas */
+function chaveLista(n){return (serie?"loc_s_":"loc_")+n;}
+function trocarTipo(s){
+  serie=s;gravar("loc_tipo",s?"serie":"filme");
+  GENEROS=s?SERIES:FILMES;N=GENEROS.length;
+  vistos=ler(s?"loc_s_vistos":"loc_vistos2",{});quero=ler(chaveLista("quero"),{});ocultos=ler(chaveLista("ocultos"),{});
+  antigos=s?{}:ler("loc_vistos",{});
+}
+trocarTipo(serie);
 var aba=0, pagina=1, total=1, pedido=0, aberto=null;
 var hoje=new Date().toISOString().slice(0,10), anoAtual=+hoje.slice(0,4);
 
-function visto(f){return !!(vistos[f.id]||antigos[f.t+" ("+f.a+")"]);}
-function filme(m){return {id:m.id,t:m.title,a:(m.release_date||"").slice(0,4),p:m.poster_path,s:m.overview,n:m.vote_average,v:m.vote_count,g:m.genre_ids||[]};}
+function visto(f){return !!(vistos[f.id]||ocultos[f.id]||antigos[f.t+" ("+f.a+")"]);}
+function filme(m){return {id:m.id,t:serie?m.name:m.title,a:((serie?m.first_air_date:m.release_date)||"").slice(0,4),p:m.poster_path,s:m.overview,n:m.vote_average,v:m.vote_count,g:m.genre_ids||[]};}
 function capa(f){
-  var c=el("div","capa"), g=GENEROS[aba]||GENEROS[4];c.style.backgroundColor=g[2];
+  var c=el("div","capa"), g=GENEROS[aba]||GENEROS[0];c.style.backgroundColor=g[2];
   c.appendChild(el("span","ct",f.t));c.appendChild(el("span","ca",f.a));
   if(f.p){var i=el("img");i.alt="";i.onerror=function(){i.style.display="none";};i.src="https://image.tmdb.org/t/p/w185"+f.p;c.appendChild(i);}
   return c;
@@ -91,10 +116,11 @@ function api(caminho,ok){
 }
 function consulta(p){
   var ano=$("ano").value, ord=$("ordem").value;
-  var q="discover/movie?with_genres="+GENEROS[aba][1]+"&page="+p+
-    "&primary_release_date.gte="+(ano||"2000")+"-01-01&primary_release_date.lte="+(ano&&+ano<anoAtual?ano+"-12-31":hoje);
-  if(ord==="nota")q+="&sort_by=vote_average.desc&vote_count.gte="+(ano?50:300);
-  else if(ord==="novos")q+="&sort_by=primary_release_date.desc";
+  var campo=serie?"first_air_date":"primary_release_date";
+  var q="discover/"+(serie?"tv":"movie")+"?with_genres="+GENEROS[aba][1]+"&page="+p+
+    "&"+campo+".gte="+(ano||"2000")+"-01-01&"+campo+".lte="+(ano&&+ano<anoAtual?ano+"-12-31":hoje);
+  if(ord==="nota")q+="&sort_by=vote_average.desc&vote_count.gte="+(ano?50:serie?200:300);
+  else if(ord==="novos")q+="&sort_by="+campo+".desc";
   else q+="&sort_by=popularity.desc";
   return q;
 }
@@ -111,29 +137,33 @@ function paginacao(sim){
 function carregar(){
   var q=$("busca").value.replace(/^\s+|\s+$/g,"");
   pedido++;aviso("");$("prateleira").innerHTML="";paginacao(false);
-  var ehGenero=aba<GENEROS.length, aj=aba===GENEROS.length+1;
+  var ehGenero=aba<N, aj=aba===N+3;
   $("ajustes").style.display=aj?"block":"none";
   $("barra").style.display=ehGenero?"block":"none";
   if(aj)return;
   if(!ehGenero){
-    var l=Object.keys(vistos).map(function(k){return vistos[k];}).reverse();
-    mostrar(l,"Nenhum filme marcado ainda.");return;
+    var guardados=[quero,vistos,ocultos][aba-N];
+    var l=Object.keys(guardados).map(function(k){return guardados[k];}).reverse();
+    mostrar(l,["A lista está vazia.","Nada marcado ainda.","Nada escondido."][aba-N]);return;
   }
-  if(!chave){mostrar([],"Cole a chave do TMDB em Ajustes para carregar os filmes.");return;}
-  var caminho=q?"search/movie?query="+encodeURIComponent(q)+"&page="+pagina:consulta(pagina);
+  if(!chave){mostrar([],"Cole a chave do TMDB em Ajustes para carregar o catálogo.");return;}
+  var caminho=q?"search/"+(serie?"tv":"movie")+"?query="+encodeURIComponent(q)+"&page="+pagina:consulta(pagina);
   api(caminho,function(j){
     total=Math.max(1,Math.min(j.total_pages,500));
     var l=j.results.map(filme);
     if(q)l=l.filter(function(f){return +f.a>=2000&&GENEROS.some(function(g){return f.g.indexOf(g[1])>=0;});});
     l=l.filter(function(f){return !visto(f);});
-    mostrar(l,"Nenhum filme para mostrar nesta página.");paginacao(j.total_pages>0);
+    mostrar(l,"Nada para mostrar nesta página.");paginacao(j.total_pages>0);
   });
 }
 function desenharAbas(){
-  var t=$("abas");t.innerHTML="";
-  GENEROS.map(function(g){return g[0];}).concat(["Assistidos","Ajustes"]).forEach(function(n,i){
+  var t=$("abas"), l=$("listas"), rolagem=t.scrollLeft;t.innerHTML="";l.innerHTML="";
+  $("sortear").textContent=serie?"Sortear uma série":"Sortear um filme";
+  $("t-filme").className=serie?"":"on";$("t-serie").className=serie?"on":"";
+  GENEROS.map(function(g){return g[0];}).concat(LISTAS).forEach(function(n,i){
     var b=el("button",i===aba?"on":"",n);b.type="button";
-    b.onclick=function(){aba=i;pagina=1;$("busca").value="";desenharAbas();window.scrollTo(0,0);carregar();};t.appendChild(b);});
+    b.onclick=function(){aba=i;pagina=1;$("busca").value="";desenharAbas();window.scrollTo(0,0);carregar();};(i<N?t:l).appendChild(b);});
+  t.scrollLeft=rolagem;
 }
 function abrir(f){
   aberto=f;$("f-capa").innerHTML="";$("f-capa").appendChild(capa(f));
@@ -141,33 +171,100 @@ function abrir(f){
   $("f-ano").textContent=f.a+(f.v?" · Nota "+f.n.toFixed(1).replace(".",",")+" ("+f.v+" votos)":"");
   $("f-sinopse").textContent=f.s||"Sinopse não disponível em português.";
   botoes(false);$("ficha").style.display="block";$("ficha").scrollTop=0;
+  onde(f);temporadas(f);
+}
+var SITUACAO={"Ended":"Encerrada","Canceled":"Cancelada","Returning Series":"Em andamento","In Production":"Em produção","Planned":"Planejada","Pilot":"Piloto"};
+function temporadas(f){
+  var caixa=$("f-temp");caixa.textContent="";
+  if(!serie||!chave)return;
+  caixa.textContent="Consultando temporadas...";
+  var x=new XMLHttpRequest();
+  x.open("GET","https://api.themoviedb.org/3/tv/"+f.id+"?language=pt-BR&api_key="+encodeURIComponent(chave),true);
+  x.timeout=15000;
+  function falha(){if(aberto===f)caixa.textContent="Não foi possível consultar as temporadas.";}
+  x.onerror=x.ontimeout=falha;
+  x.onload=function(){
+    if(aberto!==f)return;var j=null;try{j=JSON.parse(x.responseText);}catch(e){}
+    if(x.status!==200||!j){falha();return;}
+    var n=j.number_of_seasons, t=[];
+    if(n)t.push(n+(n===1?" temporada":" temporadas"));
+    if(j.status)t.push(SITUACAO[j.status]||j.status);
+    caixa.textContent=t.join(" · ");
+  };
+  x.send();
+}
+/* onde assistir no Brasil: dados da JustWatch fornecidos pelo TMDB */
+function onde(f){
+  var caixa=$("f-onde");caixa.innerHTML="";
+  if(!chave)return;
+  caixa.textContent="Procurando onde assistir...";
+  var x=new XMLHttpRequest();
+  x.open("GET","https://api.themoviedb.org/3/"+(serie?"tv":"movie")+"/"+f.id+"/watch/providers?api_key="+encodeURIComponent(chave),true);
+  x.timeout=15000;
+  function falha(){if(aberto===f)caixa.textContent="Não foi possível consultar onde assistir.";}
+  x.onerror=x.ontimeout=falha;
+  x.onload=function(){
+    if(aberto!==f)return;var j=null;try{j=JSON.parse(x.responseText);}catch(e){}
+    if(x.status!==200||!j||!j.results){falha();return;}
+    var br=j.results.BR||{}, achou=false;caixa.innerHTML="";caixa.appendChild(el("h3","","Onde assistir no Brasil"));
+    [["flatrate","Assinatura"],["free","Grátis"],["ads","Grátis com anúncios"],["rent","Aluguel"],["buy","Compra"]].forEach(function(t){
+      if(!br[t[0]]||!br[t[0]].length)return;achou=true;
+      caixa.appendChild(el("div","",t[1]+": "+br[t[0]].map(function(p){return p.provider_name;}).join(", ")));});
+    caixa.appendChild(el("div","fonte",achou?"Dados: JustWatch":"Sem informação de streaming. Dados: JustWatch"));
+  };
+  x.send();
 }
 function botoes(confirmando){
-  var v=!!vistos[aberto.id];
-  $("f-visto").textContent=v?"Devolver à biblioteca":confirmando?"Confirmar: já assisti":"Já assisti";
+  var id=aberto.id, v=!!vistos[id], o=!!ocultos[id];
+  $("f-visto").textContent=v?"Remover de Assistidos":confirmando?"Confirmar: já assisti":"Já assisti";
   $("f-visto").className=confirmando?"confirma":"ok";
   $("f-visto").setAttribute("data-c",confirmando?"1":"");
+  $("f-quero").textContent=quero[id]?"Tirar de Quero assistir":"Quero assistir";
+  $("f-quero").style.display=v||o?"none":"inline-block";
+  $("f-ocultar").textContent=o?"Mostrar novamente":"Não tenho interesse";
+  $("f-ocultar").style.display=v?"none":"inline-block";
 }
+function salvarListas(){
+  var a=gravar(serie?"loc_s_vistos":"loc_vistos2",vistos), b=gravar(chaveLista("quero"),quero), c=gravar(chaveLista("ocultos"),ocultos);
+  if(!(a&&b&&c))alert("Não foi possível salvar. Desative a Navegação Privada do Safari.");
+}
+function fechar(){salvarListas();$("ficha").style.display="none";carregar();}
 $("f-visto").onclick=function(){
-  if(vistos[aberto.id])delete vistos[aberto.id];
+  var id=aberto.id;
+  if(vistos[id])delete vistos[id];
   else if(!$("f-visto").getAttribute("data-c")){botoes(true);return;}
-  else vistos[aberto.id]=aberto;
-  if(!gravar("loc_vistos2",vistos))alert("Não foi possível salvar. Desative a Navegação Privada do Safari.");
-  $("ficha").style.display="none";carregar();
+  else{vistos[id]=aberto;delete quero[id];delete ocultos[id];}
+  fechar();
 };
-$("f-fechar").onclick=function(){$("ficha").style.display="none";};
+$("f-quero").onclick=function(){
+  var id=aberto.id;
+  if(quero[id])delete quero[id];else quero[id]=aberto;
+  salvarListas();botoes(false);
+};
+$("f-ocultar").onclick=function(){
+  var id=aberto.id;
+  if(ocultos[id])delete ocultos[id];else{ocultos[id]=aberto;delete quero[id];}
+  fechar();
+};
+$("f-fechar").onclick=function(){$("ficha").style.display="none";if(aba>=N&&aba<N+3)carregar();};
 $("fbusca").onsubmit=function(e){e.preventDefault();$("busca").blur();pagina=1;carregar();return false;};
 $("ano").onchange=$("ordem").onchange=function(){$("busca").value="";pagina=1;carregar();};
 $("ant").onclick=function(){if(pagina>1){pagina--;window.scrollTo(0,0);carregar();}};
 $("prox").onclick=function(){if(pagina<total){pagina++;window.scrollTo(0,0);carregar();}};
 $("sortear").onclick=function(){
-  if(!chave){aba=GENEROS.length+1;desenharAbas();carregar();return;}
+  if(!chave){aba=N+3;desenharAbas();carregar();return;}
   /* sorteia entre os mais populares dos filtros escolhidos */
   api(consulta(1+Math.floor(Math.random()*Math.min(total,25))),function(j){
     var l=j.results.map(filme).filter(function(f){return !visto(f);});
     if(l.length)abrir(l[Math.floor(Math.random()*l.length)]);else aviso("Tente sortear de novo.");
   });
 };
+function mudar(s){
+  if(s===serie&&aba<N+3)return;
+  trocarTipo(s);aba=0;pagina=1;total=1;$("busca").value="";$("ano").value="";$("abas").scrollLeft=0;desenharAbas();$("abas").scrollLeft=0;carregar();
+}
+$("t-filme").onclick=function(){mudar(false);};
+$("t-serie").onclick=function(){mudar(true);};
 $("salvar").onclick=function(){
   chave=$("chave").value.replace(/\s/g,"");gravar("loc_chave",chave);aba=0;pagina=1;desenharAbas();carregar();
 };
