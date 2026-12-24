@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Locadora">
+<title>Locadora</title>
+<style>
+*{-webkit-box-sizing:border-box;box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#f1f5f9;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;font-size:18px}
+header{padding:10px 12px 0;background:#111a2e}
+h1{margin:0 0 8px;font-size:24px;color:#facc15}
+button{-webkit-appearance:none;border:0;border-radius:8px;background:#334155;color:#fff;font-size:17px;font-weight:bold;min-height:48px;padding:8px 14px;font-family:inherit}
+#abas button{margin:0 6px 10px 0}
+#abas button.on{background:#facc15;color:#111}
+#barra{padding:12px 12px 0}
+input{-webkit-appearance:none;height:48px;width:320px;max-width:100%;border:0;border-radius:8px;padding:0 12px;font-size:18px;margin-right:8px}
+#conta{color:#94a3b8;margin-left:10px}
+#prateleira{padding:12px 4px;text-align:center}
+.cartao{background:none;padding:0;margin:0 7px 16px;vertical-align:top}
+.capa{position:relative;width:170px;height:255px;border-radius:8px;overflow:hidden;text-align:center}
+.capa img{position:absolute;top:0;left:0;width:100%;height:100%}
+.ct{display:block;padding:70px 10px 10px;font-size:20px;line-height:1.25;color:#fff}
+.ca{display:block;color:#e2e8f0;font-weight:normal}
+.vazio{color:#94a3b8}
+#ficha{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:#0b1220;overflow:auto;-webkit-overflow-scrolling:touch;padding:24px}
+.caixa{max-width:640px;margin:0 auto;text-align:center}
+#f-capa .capa{margin:0 auto}
+#f-sinopse{line-height:1.5;text-align:left}
+.ok{background:#16a34a}.confirma{background:#dc2626}
+#ficha button{margin:6px}
+#ajustes{display:none;padding:16px;max-width:640px;margin:0 auto;line-height:1.45}
+#status{color:#fbbf24;padding:0 12px}
+</style>
+</head>
+<body>
+<header><h1>Locadora</h1><div id="abas"></div></header>
+<div id="barra"><input id="busca" type="text" placeholder="Buscar pelo nome" autocorrect="off"><button type="button" id="sortear">Sortear um filme</button><span id="conta"></span></div>
+<div id="status"></div>
+<div id="prateleira"></div>
+<div id="ajustes">
+  <h2>Capas dos filmes</h2>
+  <p>Cole aqui a sua chave de API do TMDB (gratuita) e toque em Salvar.</p>
+  <input id="chave" type="text" autocorrect="off" autocapitalize="off"><button type="button" id="salvar">Salvar</button>
+  <p>Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.</p>
+</div>
+<div id="ficha"><div class="caixa">
+  <div id="f-capa"></div><h2 id="f-titulo"></h2><div id="f-ano"></div><p id="f-sinopse"></p>
+  <button type="button" id="f-visto" class="ok">Já assisti</button><button type="button" id="f-fechar">Voltar</button>
+</div></div>
+<script>/* LISTA DE FILMES - uma linha por filme: Titulo|Ano|Sinopse */
+var CATALOGO = {
+"Comédia": [
+"Se Beber, Não Case!|2009|Depois de uma despedida de solteiro em Las Vegas, três amigos acordam sem lembrar de nada e precisam achar o noivo.",
+"Superbad - É Hoje|2007|Dois amigos no fim do colégio se metem em confusões tentando levar bebida para uma festa.",
+"O Auto da Compadecida|2000|No sertão nordestino, João Grilo e Chicó aplicam golpes para sobreviver até prestarem contas no julgamento final.",
+"Minha Mãe é uma Peça|2013|Cansada de se sentir desvalorizada, Dona Hermínia sai de casa e relembra as histórias com os filhos.",
+"Se Eu Fosse Você|2006|Um casal em crise acorda com os corpos trocados e precisa viver a rotina um do outro.",
+"Esqueceram de Mim|1990|Um menino esquecido em casa no Natal defende a família de dois ladrões atrapalhados.",
+"O Máskara|1994|Um bancário tímido encontra uma máscara que o transforma em uma figura maluca e sem limites.",
+"Debi & Lóide|1994|Dois amigos sem noção cruzam o país para devolver uma maleta.",
+"Ace Ventura: Um Detetive Diferente|1994|Um detetive de animais excêntrico investiga o sumiço do golfinho mascote de um time.",
+"Uma Babá Quase Perfeita|1993|Para ficar perto dos filhos após o divórcio, um pai se disfarça de governanta.",
+"As Branquelas|2004|Dois agentes do FBI se disfarçam de irmãs socialites para proteger uma investigação.",
+"Todo Poderoso|2003|Um repórter frustrado recebe por um tempo os poderes de Deus.",
+"Click|2006|Um arquiteto ganha um controle remoto que avança a própria vida e descobre o preço disso.",
+"Gente Grande|2010|Amigos de infância se reencontram com as famílias em um fim de semana na casa do lago.",
+"Quem Vai Ficar com Mary?|1998|Anos depois do colégio, um homem contrata um detetive para reencontrar sua paixão.",
+"Corra que a Polícia Vem Aí!|1988|O atrapalhado tenente Frank Drebin tenta impedir um atentado.",
+"Apertem os Cintos... o Piloto Sumiu!|1980|A tripulação passa mal em pleno voo e um ex-piloto traumatizado precisa pousar o avião.",
+"Feitiço do Tempo|1993|Um meteorologista mal-humorado fica preso vivendo o mesmo dia repetidas vezes.",
+"Os Caça-Fantasmas|1984|Três pesquisadores abrem uma empresa para capturar fantasmas em Nova York.",
+"Curtindo a Vida Adoidado|1986|Um estudante mata aula e vive um dia inesquecível em Chicago."],
+"Ação": [
+"Duro de Matar|1988|Um policial enfrenta sozinho um grupo armado que tomou um arranha-céu na véspera de Natal.",
+"Mad Max: Estrada da Fúria|2015|Em um deserto sem lei, Max e Furiosa fogem de um tirano em uma perseguição sem pausa.",
+"O Exterminador do Futuro 2: O Julgamento Final|1991|Um ciborgue volta no tempo para proteger o garoto que vai liderar a humanidade.",
+"Matrix|1999|Um programador descobre que a realidade é uma simulação e entra na resistência.",
+"De Volta ao Jogo|2014|O ex-matador John Wick retorna à ativa para se vingar.",
+"Gladiador|2000|Um general romano traído vira gladiador e busca justiça.",
+"Batman: O Cavaleiro das Trevas|2008|Batman enfrenta o Coringa, que mergulha Gotham no caos.",
+"Máquina Mortífera|1987|Um policial veterano e um parceiro imprevisível investigam uma rede de tráfico.",
+"Velocidade Máxima|1994|Um ônibus com uma bomba não pode reduzir a velocidade.",
+"Missão: Impossível|1996|Acusado de traição, o agente Ethan Hunt precisa descobrir o verdadeiro culpado.",
+"A Identidade Bourne|2002|Um homem sem memória descobre habilidades de espião enquanto é caçado.",
+"Busca Implacável|2008|Um ex-agente corre contra o tempo para resgatar a filha sequestrada em Paris.",
+"Tropa de Elite|2007|O capitão Nascimento, do BOPE, procura um substituto em meio à guerra contra o tráfico no Rio.",
+"Rambo: Programado para Matar|1982|Um veterano do Vietnã perseguido pela polícia de uma cidade pequena reage.",
+"O Predador|1987|Um comando militar é caçado na selva por um alienígena.",
+"Top Gun: Ases Indomáveis|1986|Um piloto ousado disputa o topo em uma escola de elite da Marinha.",
+"Kill Bill: Volume 1|2003|Uma assassina desperta do coma e parte atrás de quem a traiu.",
+"Fogo Contra Fogo|1995|Um detetive obstinado e um ladrão profissional travam um duelo em Los Angeles.",
+"A Outra Face|1997|Um agente e um terrorista trocam de rosto e de vida.",
+"RoboCop|1987|Um policial morto em serviço volta como ciborgue em uma Detroit violenta."],
+"Terror": [
+"O Exorcista|1973|Uma mãe busca ajuda de padres quando a filha passa a ser possuída.",
+"O Iluminado|1980|Isolado em um hotel no inverno, um escritor perde a sanidade.",
+"Psicose|1960|Uma mulher em fuga para em um motel administrado por um jovem estranho.",
+"Halloween|1978|Michael Myers foge de um hospital psiquiátrico e volta à cidade natal no Dia das Bruxas.",
+"A Hora do Pesadelo|1984|Adolescentes são atacados em sonhos por Freddy Krueger.",
+"Sexta-Feira 13|1980|Monitores de um acampamento reaberto começam a desaparecer.",
+"O Massacre da Serra Elétrica|1974|Jovens em viagem cruzam o caminho de uma família assassina no Texas.",
+"Alien, o 8º Passageiro|1979|A tripulação de uma nave é caçada por uma criatura desconhecida.",
+"O Chamado|2002|Uma jornalista investiga uma fita que condena quem a assiste.",
+"Invocação do Mal|2013|O casal Warren ajuda uma família atormentada em uma casa de fazenda.",
+"Atividade Paranormal|2007|Um casal instala câmeras para registrar o que acontece enquanto dorme.",
+"Pânico|1996|Um assassino mascarado persegue jovens que conhecem as regras dos filmes de terror.",
+"O Enigma de Outro Mundo|1982|Na Antártida, uma criatura capaz de imitar pessoas espalha a desconfiança.",
+"Poltergeist|1982|Forças sobrenaturais invadem a casa de uma família e levam a filha caçula.",
+"O Bebê de Rosemary|1968|Uma jovem grávida passa a desconfiar dos vizinhos e do marido.",
+"Hereditário|2018|Após a morte da avó, uma família descobre uma herança assustadora.",
+"Um Lugar Silencioso|2018|Uma família precisa viver em silêncio para escapar de criaturas que caçam pelo som.",
+"Corra!|2017|A visita à família da namorada revela algo muito errado.",
+"It: A Coisa|2017|Um grupo de crianças enfrenta uma entidade que assume a forma do palhaço Pennywise.",
+"A Bruxa de Blair|1999|Três estudantes somem na mata ao filmar um documentário sobre uma lenda."],
+"Aventura": [
+"Os Caçadores da Arca Perdida|1981|Indiana Jones disputa com os nazistas a Arca da Aliança.",
+"Indiana Jones e a Última Cruzada|1989|Indy parte em busca do pai e do Santo Graal.",
+"De Volta para o Futuro|1985|Um jovem viaja a 1955 e precisa garantir que os pais se apaixonem.",
+"Jurassic Park|1993|Um parque com dinossauros clonados sai do controle.",
+"Os Goonies|1985|Um grupo de garotos segue um mapa do tesouro para salvar o bairro.",
+"Jumanji|1995|Um jogo de tabuleiro solta os perigos da selva no mundo real.",
+"A Múmia|1999|Uma expedição no Egito desperta um sacerdote amaldiçoado.",
+"Piratas do Caribe: A Maldição do Pérola Negra|2003|O pirata Jack Sparrow ajuda a resgatar uma jovem levada por piratas amaldiçoados.",
+"O Senhor dos Anéis: A Sociedade do Anel|2001|O hobbit Frodo inicia a jornada para destruir o Um Anel.",
+"Harry Potter e a Pedra Filosofal|2001|Um menino descobre que é bruxo e vai estudar em Hogwarts.",
+"As Aventuras de Pi|2012|Um jovem náufrago divide um bote com um tigre.",
+"Náufrago|2000|Um funcionário de entregas tenta sobreviver sozinho em uma ilha.",
+"King Kong|2005|Uma equipe de filmagem encontra um gorila gigante em uma ilha perdida.",
+"A História Sem Fim|1984|Um menino lê um livro e se envolve na salvação do reino de Fantasia.",
+"Tudo por uma Esmeralda|1984|Uma escritora vai à Colômbia resgatar a irmã e cai em uma caça ao tesouro.",
+"A Lenda do Tesouro Perdido|2004|Um caçador de tesouros segue pistas ligadas à Declaração de Independência dos EUA.",
+"Viagem ao Centro da Terra|2008|Um cientista, o sobrinho e uma guia encontram um mundo subterrâneo.",
+"Avatar|2009|Em Pandora, um ex-fuzileiro passa a viver entre os Na'vi.",
+"Star Wars: Uma Nova Esperança|1977|Luke Skywalker se une aos rebeldes contra o Império.",
+"Perdido em Marte|2015|Um astronauta deixado em Marte usa a ciência para sobreviver."],
+"Guerra": [
+"O Resgate do Soldado Ryan|1998|Após o Dia D, uma patrulha procura um soldado que perdeu os irmãos.",
+"A Lista de Schindler|1993|Um empresário salva mais de mil judeus durante o Holocausto.",
+"Apocalypse Now|1979|No Vietnã, um capitão sobe um rio para eliminar um coronel fora de controle.",
+"Platoon|1986|Um jovem soldado vê o conflito dentro do próprio pelotão no Vietnã.",
+"Nascido para Matar|1987|Recrutas passam por um treinamento brutal antes do Vietnã.",
+"1917|2019|Dois soldados atravessam território inimigo para entregar um aviso urgente.",
+"Dunkirk|2017|A retirada das tropas aliadas cercadas em uma praia francesa.",
+"Até o Último Homem|2016|Um socorrista que se recusa a usar armas salva dezenas em Okinawa.",
+"O Pianista|2002|Um músico judeu luta para sobreviver na Varsóvia ocupada.",
+"Falcão Negro em Perigo|2001|Uma operação americana na Somália se transforma em cerco.",
+"Círculo de Fogo|2001|Franco-atiradores russo e alemão se enfrentam em Stalingrado.",
+"Bastardos Inglórios|2009|Soldados judeus e uma dona de cinema tramam contra o alto comando nazista.",
+"Corações de Ferro|2014|A tripulação de um tanque avança pela Alemanha no fim da Segunda Guerra.",
+"A Queda! As Últimas Horas de Hitler|2004|Os últimos dias no bunker de Berlim.",
+"Glória Feita de Sangue|1957|Um coronel defende soldados acusados de covardia na Primeira Guerra.",
+"A Ponte do Rio Kwai|1957|Prisioneiros britânicos são forçados a construir uma ponte para os japoneses.",
+"Fugindo do Inferno|1963|Prisioneiros aliados planejam uma fuga em massa.",
+"Cartas de Iwo Jima|2006|A batalha de Iwo Jima vista pelos soldados japoneses.",
+"Nada de Novo no Front|2022|Um jovem alemão descobre o horror das trincheiras.",
+"O Franco Atirador|1978|A Guerra do Vietnã marca a vida de três amigos de uma cidade operária."]
+};
+</script>
+<script>(function(){
+"use strict";
+function $(i){return document.getElementById(i);}
+function ler(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v===null?d:v;}catch(e){return d;}}
+function gravar(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;}
+var generos=Object.keys(CATALOGO), filmes=[], cores=["#b45309","#1d4ed8","#7f1d1d","#15803d","#4b5563"];
+generos.forEach(function(g,n){CATALOGO[g].forEach(function(l){var p=l.split("|");
+  filmes.push({id:p[0]+" ("+p[1]+")",t:p[0],a:p[1],s:p[2],g:g,cor:cores[n%cores.length]});});});
+var vistos=ler("loc_vistos",{}), extra=ler("loc_tmdb",{}), chave=ler("loc_chave","");
+var aba=generos[0], aberto=null, fila=[], ocupado=false;
+
+function capa(f){
+  var c=el("div","capa");c.style.backgroundColor=f.cor;
+  c.appendChild(el("span","ct",f.t));c.appendChild(el("span","ca",f.a));
+  var x=extra[f.id];
+  if(x&&x.p){var i=el("img");i.alt="";i.onerror=function(){i.style.display="none";};i.src="https://image.tmdb.org/t/p/w185"+x.p;c.appendChild(i);}
+  return c;
+}
+function cartao(f){
+  var b=el("button","cartao");b.type="button";b.setAttribute("data-id",f.id);
+  b.appendChild(capa(f));b.onclick=function(){abrir(f);};return b;
+}
+function disponiveis(){return filmes.filter(function(f){return f.g===aba&&!vistos[f.id];});}
+function desenhar(){
+  var tabs=$("abas");tabs.innerHTML="";
+  generos.concat(["Assistidos","Ajustes"]).forEach(function(g){
+    var b=el("button",g===aba?"on":"",g);b.type="button";
+    b.onclick=function(){aba=g;$("busca").value="";desenhar();window.scrollTo(0,0);};tabs.appendChild(b);});
+  var q=$("busca").value.toLowerCase(), lista, aj=aba==="Ajustes";
+  $("ajustes").style.display=aj?"block":"none";
+  $("barra").style.display=aj?"none":"block";
+  $("sortear").style.display=generos.indexOf(aba)<0?"none":"inline-block";
+  if(aj)lista=[];
+  else if(q)lista=filmes.filter(function(f){return !vistos[f.id]&&f.t.toLowerCase().indexOf(q)>=0;});
+  else if(aba==="Assistidos")lista=filmes.filter(function(f){return vistos[f.id];});
+  else lista=disponiveis();
+  var p=$("prateleira");p.innerHTML="";
+  lista.forEach(function(f){p.appendChild(cartao(f));});
+  $("conta").textContent=aj?"":lista.length+(lista.length===1?" filme":" filmes");
+  if(!aj&&!lista.length)p.appendChild(el("p","vazio","Nenhum filme aqui."));
+  fila=lista.filter(function(f){return !extra[f.id];});buscarCapas();
+}
+function abrir(f){
+  aberto=f;var x=extra[f.id];
+  $("f-capa").innerHTML="";$("f-capa").appendChild(capa(f));
+  $("f-titulo").textContent=f.t;$("f-ano").textContent=f.a+" · "+f.g;
+  $("f-sinopse").textContent=(x&&x.s)||f.s;
+  botoes(false);$("ficha").style.display="block";$("ficha").scrollTop=0;
+}
+function botoes(confirmando){
+  var v=!!vistos[aberto.id];
+  $("f-visto").textContent=v?"Devolver à biblioteca":confirmando?"Confirmar: já assisti":"Já assisti";
+  $("f-visto").className=confirmando?"confirma":"ok";
+  $("f-visto").setAttribute("data-c",confirmando?"1":"");
+}
+$("f-visto").onclick=function(){
+  if(vistos[aberto.id])delete vistos[aberto.id];
+  else if(!$("f-visto").getAttribute("data-c")){botoes(true);return;}
+  else vistos[aberto.id]=1;
+  if(!gravar("loc_vistos",vistos))alert("Não foi possível salvar. Desative a Navegação Privada do Safari.");
+  $("ficha").style.display="none";desenhar();
+};
+$("f-fechar").onclick=function(){$("ficha").style.display="none";};
+$("busca").oninput=desenhar;
+$("sortear").onclick=function(){var l=disponiveis();if(l.length)abrir(l[Math.floor(Math.random()*l.length)]);};
+
+/* capas e sinopses do TMDB, somente com a chave informada em Ajustes */
+function aviso(t){$("status").textContent=t;}
+function pedir(url,ok,falha){
+  var x=new XMLHttpRequest();x.open("GET",url,true);x.timeout=15000;
+  x.onload=function(){var j=null;try{j=JSON.parse(x.responseText);}catch(e){}
+    if(x.status===200&&j)ok(j);else falha(x.status===401?"chave recusada":"erro "+x.status);};
+  x.onerror=function(){falha("sem conexão ou certificado recusado");};
+  x.ontimeout=function(){falha("demorou demais");};x.send();
+}
+function buscarCapas(){
+  if(!chave||ocupado||!fila.length)return;
+  var f=fila.shift();ocupado=true;
+  var base="https://api.themoviedb.org/3/search/movie?language=pt-BR&api_key="+encodeURIComponent(chave)+"&query="+encodeURIComponent(f.t);
+  function fim(r){
+    if(r){extra[f.id]={p:r.poster_path,s:r.overview};gravar("loc_tmdb",extra);
+      var cs=document.querySelectorAll(".cartao");
+      for(var i=0;i<cs.length;i++)if(cs[i].getAttribute("data-id")===f.id){cs[i].innerHTML="";cs[i].appendChild(capa(f));}}
+    ocupado=false;setTimeout(buscarCapas,150);
+  }
+  function erro(m){ocupado=false;fila=[];aviso("Capas: "+m+".");}
+  pedir(base+"&year="+f.a,function(j){
+    if(j.results&&j.results[0]){aviso("");fim(j.results[0]);}
+    else pedir(base,function(k){fim(k.results&&k.results[0]);},erro);
+  },erro);
+}
+$("salvar").onclick=function(){
+  chave=$("chave").value.replace(/\s/g,"");gravar("loc_chave",chave);extra={};gravar("loc_tmdb",extra);
+  aviso("");aba=generos[0];desenhar();
+};
+$("chave").value=chave;
+desenhar();
+})();
+</script>
+</body>
+</html>
